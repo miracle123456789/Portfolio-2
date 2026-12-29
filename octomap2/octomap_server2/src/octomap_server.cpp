@@ -1141,8 +1141,16 @@ namespace octomap_server {
                     (int(m_updateBBXMax[1]) - int(m_paddedMinKey[1])) /
                     int(m_multires2DScale));
 
-                assert(mapUpdateBBXMaxX > mapUpdateBBXMinX);
-                assert(mapUpdateBBXMaxY > mapUpdateBBXMinY);
+                 if (mapUpdateBBXMaxX <= mapUpdateBBXMinX ||
+                     mapUpdateBBXMaxY <= mapUpdateBBXMinY) {
+                     RCLCPP_WARN(
+                         this->get_logger(),
+                         "Skipping 2D grid update: degenerate update bounding box "
+                         "(MinX=%d MaxX=%d MinY=%d MaxY=%d)",
+                         mapUpdateBBXMinX, mapUpdateBBXMaxX,
+                         mapUpdateBBXMinY, mapUpdateBBXMaxY);
+                     return;
+                 }
 
                 auto numCols = mapUpdateBBXMaxX-mapUpdateBBXMinX +1;
 
