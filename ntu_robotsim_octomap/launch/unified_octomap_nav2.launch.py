@@ -1,0 +1,67 @@
+#!/usr/bin/env python
+
+from launch import LaunchDescription
+from launch.actions import IncludeLaunchDescription, ExecuteProcess
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+from ament_index_python.packages import get_package_share_directory
+import os
+
+
+def generate_launch_description():
+    ntu_share = get_package_share_directory('ntu_robotsim_octomap')
+    octomap_share = get_package_share_directory('octomap_server2')
+    odom_tf_share = get_package_share_directory('odom_to_tf_ros2')
+    nav2_share = get_package_share_directory('nav2_bringup')
+
+    nav2_params = os.path.join(ntu_share, 'config', 'nav2_params_octomap.yaml')
+
+    return LaunchDescription([
+        # 1. Gazebo maze world
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(ntu_share, 'launch', 'maze.launch.py')
+            )
+        ),
+
+        # 2. Spawn the Jetbot
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(ntu_share, 'launch', 'single_robot_sim.launch.py')
+            )
+        ),
+
+        # 3. Odometry -> TF (odom -> base_link) + static base_link -> realsense
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(odom_tf_share, 'launch', 'odom_to_tf.launch.py')
+            )
+        ),
+
+        # 4. Static map -> odom transform (identity, since ground-truth odom)
+        Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='map_to_odom_static_tf',
+            arguments=['0', '0', '0', '0', '0', '0', 'map', 'odom'],
+            output='screen',
+        ),
+
+        # 5. OctoMap server with ground filtering
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(ntu_share, 'launch', 'octomap_filtered.launch.py')
+            )
+        ),
+
+        # 6. Nav2 navigation stack with our OctoMap params
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(nav2_share, 'launch', 'navigation_launch.py')
+            ),
+            launch_arguments={
+                'use_sim_time': 'true',
+                'params_file': nav2_params,
+            }.items(),
+        ),
+    ])
