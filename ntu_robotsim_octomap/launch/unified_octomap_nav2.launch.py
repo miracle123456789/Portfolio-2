@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, ExecuteProcess
+from launch.actions import IncludeLaunchDescription, ExecuteProcess, DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
@@ -15,8 +16,13 @@ def generate_launch_description():
     nav2_share = get_package_share_directory('nav2_bringup')
 
     nav2_params = os.path.join(ntu_share, 'config', 'nav2_params_octomap.yaml')
+    resolution_arg = DeclareLaunchArgument(
+        'resolution', default_value='0.10',
+        description='OctoMap voxel resolution in metres (0.02 fine / 0.05 medium / 0.10 coarse)'
+    )
 
     return LaunchDescription([
+        resolution_arg,
         # 1. Gazebo maze world
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
@@ -51,7 +57,10 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(ntu_share, 'launch', 'octomap_filtered.launch.py')
-            )
+            ),
+            launch_arguments={
+                'resolution': LaunchConfiguration('resolution'),
+            }.items(),
         ),
 
         # 6. Nav2 navigation stack with our OctoMap params
