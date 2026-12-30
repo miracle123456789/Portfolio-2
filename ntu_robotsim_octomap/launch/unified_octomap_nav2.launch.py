@@ -21,8 +21,14 @@ def generate_launch_description():
         description='OctoMap voxel resolution in metres (0.02 fine / 0.05 medium / 0.10 coarse)'
     )
 
+    max_range_arg = DeclareLaunchArgument(
+        'max_range', default_value='5.0',
+        description='OctoMap sensor_model/max_range in metres (3.0 short / 6.0 medium / 10.0 long)'
+    )
+
     return LaunchDescription([
         resolution_arg,
+        max_range_arg,
         # 1. Gazebo maze world
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
@@ -60,6 +66,7 @@ def generate_launch_description():
             ),
             launch_arguments={
                 'resolution': LaunchConfiguration('resolution'),
+                'sensor_model/max_range': LaunchConfiguration('max_range'),
             }.items(),
         ),
 
