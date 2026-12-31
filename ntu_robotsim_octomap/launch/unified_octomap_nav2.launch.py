@@ -15,7 +15,11 @@ def generate_launch_description():
     odom_tf_share = get_package_share_directory('odom_to_tf_ros2')
     nav2_share = get_package_share_directory('nav2_bringup')
 
-    nav2_params = os.path.join(ntu_share, 'config', 'nav2_params_octomap.yaml')
+    default_nav2_params = os.path.join(ntu_share, 'config', 'nav2_params_octomap.yaml')
+    nav2_params_arg = DeclareLaunchArgument(
+        'nav2_params', default_value=default_nav2_params,
+        description='Path to Nav2 params YAML (inflation variants in config/)'
+    )
     resolution_arg = DeclareLaunchArgument(
         'resolution', default_value='0.10',
         description='OctoMap voxel resolution in metres (0.02 fine / 0.05 medium / 0.10 coarse)'
@@ -29,6 +33,7 @@ def generate_launch_description():
     return LaunchDescription([
         resolution_arg,
         max_range_arg,
+        nav2_params_arg,
         # 1. Gazebo maze world
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
@@ -77,7 +82,7 @@ def generate_launch_description():
             ),
             launch_arguments={
                 'use_sim_time': 'true',
-                'params_file': nav2_params,
+                'params_file': LaunchConfiguration('nav2_params'),
             }.items(),
         ),
     ])
